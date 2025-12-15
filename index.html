@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Happy Birthday, Babi!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #1b1b3a, #000);
+      color: white;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      z-index: 10;
+      cursor: pointer;
+    }
+
+    #startScreen h1 {
+      font-size: 2.5rem;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    #countdown {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6rem;
+      z-index: 9;
+      display: none;
+    }
+
+    #content {
+      opacity: 0;
+      transition: opacity 2s ease;
+      padding: 40px 20px;
+    }
+
+    #content.show {
+      opacity: 1;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.5rem);
+      margin-bottom: 20px;
+    }
+
+    p {
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      max-width: 700px;
+      margin: 0 auto 30px;
+      line-height: 1.6;
+    }
+
+    img {
+      max-width: 280px;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(255,255,255,0.25);
+      margin-bottom: 30px;
+      animation: float 6s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    .icon {
+      position: absolute;
+      font-size: 2rem;
+      opacity: 0;
+      animation: fadeIn 3s forwards, drift 10s linear infinite;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    @keyframes drift {
+      from { transform: translateY(0); }
+      to { transform: translateY(-120vh); }
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="startScreen">
+    <h1>Click to start 🎉</h1>
+  </div>
+
+  <div id="countdown"></div>
+
+  <canvas id="fireworks"></canvas>
+
+  <div id="content">
+    <img src="IMG_9423.jpeg" alt="Memory" />
+    <h1>Happy Birthday, Babi!</h1>
+    <p>May your new journey be filled with joy, and I will always be there with you through it all 🎂💕</p>
+  </div>
+
+  <audio id="music" src="sound.mp3" preload="auto"></audio>
+
+  <script>
+  const startScreen = document.getElementById('startScreen');
+  const countdownEl = document.getElementById('countdown');
+  const content = document.getElementById('content');
+  const music = document.getElementById('music');
+
+  startScreen.addEventListener('click', () => {
+    // 🔊 Play music immediately (mobile safe)
+    music.currentTime = 0;
+    music.muted = false;
+    music.play().catch(() => {});
+
+    startScreen.style.display = 'none';
+    countdownEl.style.display = 'flex';
+
+    let count = 3;
+    countdownEl.textContent = count;
+
+    const timer = setInterval(() => {
+      count--;
+      if (count > 0) {
+        countdownEl.textContent = count;
+      } else {
+        clearInterval(timer);
+        countdownEl.style.display = 'none';
+        content.classList.add('show');
+        spawnIcons();
+        startFireworks();
+      }
+    }, 1000);
+  });
+
+  function spawnIcons() {
+    const icons = ['🎂','🎉','🎁','🐱','🐾','💖','✨'];
+    for (let i = 0; i < 25; i++) {
+      const el = document.createElement('div');
+      el.className = 'icon';
+      el.textContent = icons[Math.floor(Math.random() * icons.length)];
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.bottom = '-40px';
+      el.style.animationDelay = Math.random() * 2 + 's';
+      document.body.appendChild(el);
+    }
+  }
+
+  // 🎆 Fireworks
+  const canvas = document.getElementById('fireworks');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const particles = [];
+
+  class Particle {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.vx = (Math.random() - 0.5) * 6;
+      this.vy = (Math.random() - 0.5) * 6;
+      this.life = 80;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += 0.05;
+      this.life--;
+    }
+    draw() {
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function startFireworks() {
+    setInterval(() => {
+      const x = Math.random() * canvas.width;
+      const y = Math.random() * canvas.height * 0.5;
+      for (let i = 0; i < 40; i++) {
+        particles.push(new Particle(x, y));
+      }
+    }, 800);
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.update();
+      p.draw();
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+</script>
+
+</body>
+</html>
